@@ -2,9 +2,9 @@
 from collections import Counter
 from pathlib import Path
 import re
-import shutil
-import subprocess
 import unittest
+
+from store_images import dimensions
 
 IOS = Path(__file__).resolve().parents[3] / "ios/EthosProtocol"
 FASTLANE = IOS / "fastlane"
@@ -12,17 +12,6 @@ METADATA = FASTLANE / "metadata"
 SCREENSHOTS = FASTLANE / "screenshots"
 IPHONE = {(1320, 2868), (1290, 2796), (1284, 2778), (1242, 2688)}
 IPAD = {(2064, 2752), (2048, 2732)}
-
-
-def dimensions(image):
-    # macOS CI has sips. Use ImageMagick on Linux.
-    if shutil.which("sips"):
-        output = subprocess.check_output(
-            ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(image)], text=True
-        )
-        return tuple(sorted(int(v) for v in re.findall(r"pixel(?:Width|Height): (\d+)", output)))
-    output = subprocess.check_output(["identify", "-format", "%w %h", str(image)], text=True)
-    return tuple(sorted(map(int, output.split())))
 
 
 class AppStoreListingTests(unittest.TestCase):
@@ -65,7 +54,7 @@ class AppStoreListingTests(unittest.TestCase):
         for locale in sorted(self.locales):
             with self.subTest(locale=locale):
                 counts = Counter(
-                    dimensions(path) for path in (SCREENSHOTS / locale).glob("*")
+                    tuple(sorted(dimensions(path))) for path in (SCREENSHOTS / locale).glob("*")
                     if path.suffix.lower() in {".png", ".jpg", ".jpeg"}
                 )
                 self.assertTrue(IPHONE.intersection(counts), "Missing required iPhone screenshot")
